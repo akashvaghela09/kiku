@@ -1,0 +1,9 @@
+# Pinned, not floating stable. Newer Cargo no longer creates target/<profile>/deps
+# before build scripts run, and sherpa-rs-sys 0.6.8 (the latest) copies
+# libonnxruntime.so into that directory and panics when it is missing. Stable 1.100.1
+# broke every CI job that way. Move this forward once sherpa-rs ships a fix, after a
+# clean build (`cargo build --target-dir /tmp/fresh`) passes on the new version.
+[toolchain]
+channel = "1.94.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
