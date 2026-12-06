@@ -52,7 +52,7 @@ jobs:
             artifact: windows
           # Apple Silicon only. Intel Macs have no acceleration path and are out of
           # scope; see docs/SCOPE.md.
-          - platform: macos-14
+          - platform: macos-15
             target: aarch64-apple-darwin
             args: '--target aarch64-apple-darwin'
             artifact: macos-aarch64

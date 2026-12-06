@@ -21,7 +21,7 @@ CI has three jobs and all three must be green:
 | Job | Runs | Catches |
 | :-- | :-- | :-- |
 | `check` | Linux | formatting, lint, types, clippy, 159 tests, stale `bindings.ts` |
-| `cross-check (macos-14)` | macOS | code that compiles on Linux and not on macOS |
+| `cross-check (macos-15)` | macOS | code that compiles on Linux and not on macOS |
 | `cross-check (windows-2025)` | Windows | the same, for Windows |
 
 `check` is the Linux job. It is not called "ubuntu" because it is not a matrix job,

@@ -103,7 +103,7 @@ jobs:
         include:
           - os: windows-2025
             sherpa-cache: ~\AppData\Local\sherpa-rs
-          - os: macos-14
+          - os: macos-15
             sherpa-cache: ~/Library/Caches/sherpa-rs
     runs-on: ${{ matrix.os }}
     steps:
