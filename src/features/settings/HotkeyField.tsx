@@ -3,6 +3,7 @@ import { Check, Keyboard, X } from 'lucide-react';
 
 import { Button, Kbd } from '@/components/ui';
 import { commands, type Hotkey } from '@/lib/ipc';
+import { keyNoteHere } from './shortcuts';
 
 /**
  * Capture the dictation key by pressing it.
@@ -42,6 +43,10 @@ export function HotkeyField({ value, onChange, label, needsDoubleTap }: HotkeyFi
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // The field shows one key and, on macOS, answers to two. Nothing else in the
+  // interface would say so.
+  const note = keyNoteHere(value.spec);
 
   useEffect(() => {
     if (!capturing) return;
@@ -128,6 +133,9 @@ export function HotkeyField({ value, onChange, label, needsDoubleTap }: HotkeyFi
 
       {error && (
         <p className="max-w-[46ch] text-right text-xs text-danger">{error}</p>
+      )}
+      {!error && !capturing && note && (
+        <p className="max-w-[46ch] text-right text-xs text-muted">{note}</p>
       )}
       {!error && !capturing && value.spec === '' && (
         <p className="text-xs text-muted">

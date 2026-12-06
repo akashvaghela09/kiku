@@ -94,7 +94,10 @@ mod tests {
     #[test]
     fn a_key_bound_to_neither_answers_to_nothing() {
         let bindings = HotkeyBindings::default();
-        let stranger = Hotkey::parse("RightSuper").unwrap();
+        // Must be a key no platform ships bound, or this proves nothing on that
+        // platform: Windows and Linux default to Right Control, macOS to Right
+        // Command. Right Alt is the one left over on all three.
+        let stranger = Hotkey::parse("RightAlt").unwrap();
         assert_eq!(bindings.gestures_for(&stranger), None);
     }
 }

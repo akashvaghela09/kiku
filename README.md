@@ -35,13 +35,17 @@ One key, two ways to use it.
 
 | Action | Windows | Linux | macOS |
 | :-- | :-- | :-- | :-- |
-| **Hold to talk** | Hold Right Ctrl | Hold Right Ctrl | Hold Right Option |
-| **Hands free** | Double-tap Right Ctrl | Double-tap Right Ctrl | Double-tap Right Option |
-| **Stop hands free** | Tap Right Ctrl | Tap Right Ctrl | Tap Right Option |
+| **Hold to talk** | Hold Right Ctrl | Hold Right Ctrl | Hold Right Command |
+| **Hands free** | Double-tap Right Ctrl | Double-tap Right Ctrl | Double-tap Right Command |
+| **Stop hands free** | Tap Right Ctrl | Tap Right Ctrl | Tap Right Command |
 | **Cancel** | Esc | Esc | Esc |
 
 Only the key differs, and only on macOS: Mac keyboards have no right Control key, so
-Right Option takes its place. The gestures are identical everywhere.
+Right Command takes its place. On a Mac both work - right Command and right Control are
+watched as one key, because no single keyboard has both. Apple's built-in keyboards
+have no right Control, and plenty of PC keyboards leave off the right Windows key that
+would be right Command, so whichever keyboard you are on, the dictation key is there.
+The gestures are identical everywhere.
 
 Holding records for as long as you hold, and the text is pasted when you let go.
 Double-tapping keeps listening until you tap once more, so you can dictate with both
@@ -112,7 +116,7 @@ One approval and two permissions, in this order. Each is asked for once.
 - Launch it. macOS refuses: *"Apple could not verify Kiku is free of malware."*
 - Open **System Settings > Privacy & Security**, scroll to the Security section, and
   choose **Open Anyway** beside Kiku. Launch it again and choose **Open**.
-- Tap **Right Option twice** to start listening, say a few words, and tap again.
+- Tap **Right Command twice** to start listening, say a few words, and tap again.
   macOS asks for the **microphone**; allow it.
 - Dictate once more. Nothing is pasted yet, because Kiku still needs
   **Accessibility** to type into other applications. Open **System Settings > Privacy

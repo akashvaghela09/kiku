@@ -139,6 +139,42 @@ impl SingleKey {
             }
         }
     }
+
+    /// Every key this binding answers to, the bound one included.
+    ///
+    /// Normally just itself. The exception is the pair macOS needs, because no single
+    /// keyboard carries both halves of it: Apple's built-in keyboards have a right
+    /// Command and no right Control at all, while most PC keyboards have a right
+    /// Control and often no right Command - the right Windows key that compact and
+    /// tenkeyless boards leave off. Binding either one on a Mac therefore works on one
+    /// keyboard and silently does nothing on the other, which is exactly the fault
+    /// that sent a user hunting for a bug in dictation.
+    ///
+    /// Watching both ends that, with nothing to detect and nothing to switch: no
+    /// keyboard has both keys, so there is never a question of which one was meant,
+    /// and unplugging a keyboard cannot leave the binding pointing at a key that is no
+    /// longer there. Right Option stays alone - every Mac keyboard has one - and so
+    /// does every key on Windows and Linux, where right Control is universal.
+    pub fn equivalents(self) -> &'static [Self] {
+        #[cfg(target_os = "macos")]
+        {
+            const EITHER: &[SingleKey] = &[SingleKey::RightSuper, SingleKey::RightControl];
+
+            match self {
+                Self::RightSuper | Self::RightControl => EITHER,
+                Self::RightAlt => &[Self::RightAlt],
+            }
+        }
+
+        #[cfg(not(target_os = "macos"))]
+        {
+            match self {
+                Self::RightControl => &[Self::RightControl],
+                Self::RightAlt => &[Self::RightAlt],
+                Self::RightSuper => &[Self::RightSuper],
+            }
+        }
+    }
 }
 
 /// Keys whose presence means "the user is doing something else".
@@ -146,14 +182,13 @@ impl SingleKey {
 /// Deliberately not every key: the watched key's own left-hand twin is excluded,
 /// because on X11 pressing the right-hand key reports the left one as well - an
 /// artefact of how the modifier state is read, not a second key being pressed.
-fn is_other_key(pressed: Keycode, watched: SingleKey) -> bool {
-    if pressed == watched.keycode() {
-        return false;
-    }
-
-    // The left-hand counterpart is reported alongside the right-hand key on X11, so
-    // treating it as "another key" would cancel every recording immediately.
-    pressed != watched.twin()
+fn is_other_key(pressed: Keycode, watched: &[SingleKey]) -> bool {
+    // Every key the binding answers to, and every left-hand twin of one. The twins are
+    // reported alongside the right-hand key on X11, so treating one as "another key"
+    // would cancel every recording immediately.
+    !watched
+        .iter()
+        .any(|key| pressed == key.keycode() || pressed == key.twin())
 }
 
 /// Runs a poll loop and reports what the user meant.
@@ -249,21 +284,30 @@ fn watch(
     let mut was_down = false;
     let mut last_seen: Vec<Keycode> = Vec::new();
 
-    tracing::info!(key = key.spec(), ?gestures, "watching a key");
+    // Usually one key; on macOS, right Command and right Control both, because no one
+    // keyboard has both of them. See [`SingleKey::equivalents`].
+    let watched = key.equivalents();
+
+    tracing::info!(
+        key = key.spec(),
+        also = watched.len() - 1,
+        ?gestures,
+        "watching a key"
+    );
 
     while running.load(Ordering::Relaxed) {
         let pressed = device.get_keys();
         let now = Instant::now();
 
-        let is_down = pressed.contains(&key.keycode());
-        let others = pressed.iter().any(|&code| is_other_key(code, key));
+        let is_down = watched.iter().any(|k| pressed.contains(&k.keycode()));
+        let others = pressed.iter().any(|&code| is_other_key(code, watched));
 
         // What the platform actually reported, whenever it changes. The watched key
         // being absent from a set that is plainly not empty is the signature of a
         // keycode that does not match what this platform emits, which is a fault that
         // is otherwise invisible: the key simply does nothing, with nothing logged.
         if pressed != last_seen {
-            tracing::debug!(?pressed, watching = ?key.keycode(), is_down, "keys changed");
+            tracing::debug!(?pressed, ?watched, is_down, "keys changed");
             last_seen.clone_from(&pressed);
         }
 
@@ -311,7 +355,10 @@ mod tests {
 
     #[test]
     fn the_watched_key_is_not_treated_as_another_key() {
-        assert!(!is_other_key(Keycode::RControl, SingleKey::RightControl));
+        assert!(!is_other_key(
+            Keycode::RControl,
+            SingleKey::RightControl.equivalents()
+        ));
     }
 
     #[test]
@@ -325,7 +372,7 @@ mod tests {
             SingleKey::RightAlt,
             SingleKey::RightSuper,
         ] {
-            assert!(!is_other_key(key.twin(), key));
+            assert!(!is_other_key(key.twin(), key.equivalents()));
         }
     }
 
@@ -367,14 +414,72 @@ mod tests {
     #[test]
     fn an_ordinary_key_does_count_as_another_key() {
         // This is what makes Right Ctrl + C copy without also dictating.
-        assert!(is_other_key(Keycode::C, SingleKey::RightControl));
-        assert!(is_other_key(Keycode::Space, SingleKey::RightControl));
+        let watched = SingleKey::RightControl.equivalents();
+        assert!(is_other_key(Keycode::C, watched));
+        assert!(is_other_key(Keycode::Space, watched));
     }
 
     #[test]
     fn a_different_modifier_counts_as_another_key() {
-        assert!(is_other_key(Keycode::LShift, SingleKey::RightControl));
-        assert!(is_other_key(Keycode::RAlt, SingleKey::RightControl));
+        let watched = SingleKey::RightControl.equivalents();
+        assert!(is_other_key(Keycode::LShift, watched));
+        assert!(is_other_key(Keycode::RAlt, watched));
+    }
+
+    /// Every binding answers to itself, whatever the platform.
+    #[test]
+    fn a_binding_always_watches_the_key_it_names() {
+        for key in [
+            SingleKey::RightControl,
+            SingleKey::RightAlt,
+            SingleKey::RightSuper,
+        ] {
+            assert!(
+                key.equivalents().contains(&key),
+                "{key:?} should watch itself"
+            );
+        }
+    }
+
+    /// Right Command and right Control stand in for each other on macOS, because no
+    /// one keyboard has both: Apple's built-in boards have no right Control, and plenty
+    /// of PC boards have no right Command.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mac_watches_right_command_and_right_control_together() {
+        for bound in [SingleKey::RightSuper, SingleKey::RightControl] {
+            let watched = bound.equivalents();
+            assert!(watched.contains(&SingleKey::RightSuper), "{bound:?}");
+            assert!(watched.contains(&SingleKey::RightControl), "{bound:?}");
+
+            // So pressing either one is the dictation key, not "another key" that
+            // cancels the recording that the other one just started.
+            assert!(!is_other_key(Keycode::RCommand, watched));
+            assert!(!is_other_key(Keycode::RControl, watched));
+        }
+
+        // Right Option is not part of the pair; every Mac keyboard has one.
+        let option = SingleKey::RightAlt.equivalents();
+        assert_eq!(option, &[SingleKey::RightAlt]);
+        assert!(is_other_key(Keycode::RCommand, option));
+    }
+
+    /// The pair is a macOS workaround and must not leak: right Control is on every PC
+    /// keyboard, so standing in for it there would quietly watch a second key.
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn only_macos_pairs_two_keys_together() {
+        for key in [
+            SingleKey::RightControl,
+            SingleKey::RightAlt,
+            SingleKey::RightSuper,
+        ] {
+            assert_eq!(
+                key.equivalents(),
+                &[key],
+                "{key:?} should watch only itself"
+            );
+        }
     }
 
     #[test]

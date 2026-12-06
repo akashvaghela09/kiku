@@ -1,9 +1,9 @@
 //! Every shortcut Kiku ships, in one place.
 //!
 //! Changing what a fresh install is bound to means editing this file and nothing else.
-//! The specification is the portable form - `RightControl`, `RightAlt` - which
+//! The specification is the portable form - `RightControl`, `RightSuper` - which
 //! [`super::binding::Hotkey::parse`] validates and renders for the platform it is
-//! running on, so `RightAlt` reaches a Mac user as `Right ⌥` without a second
+//! running on, so `RightSuper` reaches a Mac user as `Right ⌘` without a second
 //! definition existing anywhere.
 //!
 //! The frontend keeps a matching copy in `src/features/settings/shortcuts.ts` for the
@@ -25,9 +25,17 @@
 /// ordinary modifier everywhere else, and what makes pressing any other key while
 /// holding it cancel rather than dictate.
 ///
-/// Mac keyboards have no right Control key, so macOS watches Right Option instead.
+/// Mac keyboards have no right Control key, so macOS watches Right Command instead.
+///
+/// Not Right Option, which this shipped as until 1.4.3. Double-tapping Right Option is
+/// the Claude desktop app's own global shortcut, so the hands-free gesture opened that
+/// instead of dictating - and a dictation key that launches another application is no
+/// dictation key at all. Right Command is the remaining right-hand modifier that every
+/// Mac keyboard has, built-in and external alike, and nothing on macOS claims it on its
+/// own: `⌘` only means anything in a chord, and holding a watched key is cancelled the
+/// moment another key joins it.
 #[cfg(target_os = "macos")]
-pub const DEFAULT_HOLD: &str = "RightAlt";
+pub const DEFAULT_HOLD: &str = "RightSuper";
 #[cfg(not(target_os = "macos"))]
 pub const DEFAULT_HOLD: &str = "RightControl";
 
