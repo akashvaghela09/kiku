@@ -5,7 +5,9 @@
 //!
 //! * `model_type` must be `nemo_transducer`. The generic `transducer` path mishandles
 //!   Parakeet's TDT duration outputs and produces garbled text rather than an error.
-//! * `feature_dim` is 128, not the more common 80. A mismatch yields empty transcripts.
+//! * `feature_dim` is per model and comes from the registry: 128 for the 0.6B, 80 for
+//!   the 110M. A mismatch makes ONNX Runtime throw inside the decoder, and because
+//!   that exception crosses the C API uncaught, the whole process aborts.
 //! * Loading costs about four seconds, so the engine is loaded once at startup and
 //!   kept warm for the process lifetime. Loading per dictation would dominate the
 //!   latency budget several times over.
@@ -18,9 +20,6 @@ use sherpa_rs::transducer::{TransducerConfig, TransducerRecognizer};
 use super::engine::{transcript, Engine, Transcript};
 use crate::audio::TARGET_SAMPLE_RATE;
 use crate::error::{Error, Result};
-
-/// Mel bands the Parakeet encoder expects.
-const FEATURE_DIM: i32 = 128;
 
 /// Decode threads.
 ///
@@ -80,14 +79,15 @@ pub struct ParakeetEngine {
 }
 
 impl ParakeetEngine {
-    pub fn load(files: &ModelFiles, model_id: impl Into<String>) -> Result<Self> {
-        Self::load_with_threads(files, model_id, decode_threads())
+    pub fn load(files: &ModelFiles, model_id: impl Into<String>, feature_dim: i32) -> Result<Self> {
+        Self::load_with_threads(files, model_id, feature_dim, decode_threads())
     }
 
     /// Load with an explicit thread count. Exposed so the loader can be measured.
     pub fn load_with_threads(
         files: &ModelFiles,
         model_id: impl Into<String>,
+        feature_dim: i32,
         threads: i32,
     ) -> Result<Self> {
         let as_str = |path: &Path| -> Result<String> {
@@ -107,7 +107,7 @@ impl ParakeetEngine {
             decoding_method: "greedy_search".to_owned(),
             num_threads: threads,
             sample_rate: TARGET_SAMPLE_RATE as i32,
-            feature_dim: FEATURE_DIM,
+            feature_dim,
             debug: false,
             ..Default::default()
         })

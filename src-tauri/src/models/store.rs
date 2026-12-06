@@ -118,6 +118,10 @@ impl ModelStore {
     /// Remove an installed model, including any interrupted download.
     pub fn delete(&self, spec: &ModelSpec) -> Result<()> {
         let dir = self.dir_for(spec);
+        if is_dangling_link(&dir) {
+            return std::fs::remove_file(&dir)
+                .map_err(|e| Error::Internal(format!("could not remove {}: {e}", dir.display())));
+        }
         if !dir.exists() {
             return Ok(());
         }
@@ -127,10 +131,26 @@ impl ModelStore {
 
     pub fn ensure_dir(&self, spec: &ModelSpec) -> Result<PathBuf> {
         let dir = self.dir_for(spec);
+        // A model directory can be a symlink to somewhere else (an older layout kept
+        // models under ~/.cache). If that target was cleaned away, the link is left
+        // dangling and create_dir_all fails with "File exists", so the model could
+        // never be downloaded again. Clear the dead link and start fresh.
+        if is_dangling_link(&dir) {
+            tracing::warn!(dir = %dir.display(), "removing a model link whose target is gone");
+            std::fs::remove_file(&dir)
+                .map_err(|e| Error::Internal(format!("could not remove {}: {e}", dir.display())))?;
+        }
         std::fs::create_dir_all(&dir)
             .map_err(|e| Error::Internal(format!("could not create {}: {e}", dir.display())))?;
         Ok(dir)
     }
+}
+
+/// A symlink whose target no longer exists.
+fn is_dangling_link(path: &Path) -> bool {
+    path.symlink_metadata()
+        .is_ok_and(|meta| meta.file_type().is_symlink())
+        && path.metadata().is_err()
 }
 
 /// SHA-256 of a file, streamed so a 630 MB model never lands in memory at once.
@@ -238,6 +258,21 @@ mod tests {
             hash_file(&path).unwrap(),
             "8e46f1213aacc2026d80a30789341f9dc6d3dfcc0adabfa0c6ad6cbcba87f38e"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_model_link_is_missing_and_can_be_downloaded_into_again() {
+        let root = temp_root();
+        let store = ModelStore::new(&root);
+        std::fs::create_dir_all(store.root()).unwrap();
+        std::os::unix::fs::symlink(root.join("gone"), store.dir_for(DEFAULT)).unwrap();
+
+        assert_eq!(store.state(DEFAULT), InstallState::Missing);
+        let dir = store.ensure_dir(DEFAULT).unwrap();
+        assert!(dir.is_dir());
+
         let _ = std::fs::remove_dir_all(&root);
     }
 

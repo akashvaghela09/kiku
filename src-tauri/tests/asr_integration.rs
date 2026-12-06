@@ -49,7 +49,7 @@ fn the_reference_clip_transcribes_through_the_service() {
     let files = ModelFiles::discover(&dir).expect("discovering the model files");
     let service = AsrService::new();
     service
-        .load(&files, "parakeet-tdt-0.6b-v2")
+        .load(&files, "parakeet-tdt-0.6b-v2", 128)
         .expect("loading the model");
     assert!(service.is_ready());
 

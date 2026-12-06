@@ -256,6 +256,15 @@ pub(crate) fn load_model(app: &tauri::AppHandle, preferred: Option<&str>) {
 
     let state = app.state::<AppState>();
 
+    let wanted = preferred.and_then(models::find).unwrap_or(models::DEFAULT);
+    if !state.models.is_installed(wanted) {
+        tracing::warn!(
+            model = wanted.id,
+            dir = %state.models.dir_for(wanted).display(),
+            "the chosen speech model is not downloaded; falling back to another if one is installed"
+        );
+    }
+
     let chosen = preferred
         .and_then(models::find)
         .filter(|spec| state.models.is_installed(spec))
@@ -273,7 +282,8 @@ pub(crate) fn load_model(app: &tauri::AppHandle, preferred: Option<&str>) {
     };
 
     let dir = state.models.dir_for(spec);
-    let result = ModelFiles::discover(&dir).and_then(|files| state.asr.load(&files, spec.id));
+    let result = ModelFiles::discover(&dir)
+        .and_then(|files| state.asr.load(&files, spec.id, spec.feature_dim));
 
     if let Err(error) = result {
         tracing::error!(%error, model = spec.id, "could not load the speech model");

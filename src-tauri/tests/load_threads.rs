@@ -1,5 +1,6 @@
 //! Does giving the loader more threads make session creation faster?
 use kiku_lib::asr::{ModelFiles, ParakeetEngine};
+use kiku_lib::models::DEFAULT;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -17,7 +18,9 @@ fn thread_count_versus_load_time() {
 
     for threads in [1, 2, 4, 8] {
         let t = Instant::now();
-        let engine = ParakeetEngine::load_with_threads(&files, "bench", threads).unwrap();
+        let engine =
+            ParakeetEngine::load_with_threads(&files, "bench", DEFAULT.feature_dim, threads)
+                .unwrap();
         println!(
             "  threads {threads:>2}: load {:>5} ms",
             t.elapsed().as_millis()

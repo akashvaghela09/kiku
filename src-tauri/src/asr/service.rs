@@ -80,7 +80,7 @@ impl AsrService {
     /// Load a model, replacing whatever is loaded now.
     ///
     /// Blocks for the duration of the load, so callers run it off the UI thread.
-    pub fn load(&self, files: &ModelFiles, model_id: &str) -> Result<()> {
+    pub fn load(&self, files: &ModelFiles, model_id: &str, feature_dim: i32) -> Result<()> {
         // Dropping the previous engine frees several hundred megabytes and is not
         // instant, so it is timed separately from loading the new one.
         let releasing = std::time::Instant::now();
@@ -90,7 +90,7 @@ impl AsrService {
             "released the previous model"
         );
 
-        match ParakeetEngine::load(files, model_id) {
+        match ParakeetEngine::load(files, model_id, feature_dim) {
             Ok(engine) => {
                 self.set(State::Ready(Box::new(engine)));
                 Ok(())

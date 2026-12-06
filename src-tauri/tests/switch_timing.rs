@@ -29,7 +29,7 @@ fn time_a_model_switch() {
     println!("  discover (Standard):  {:>6} ms", t.elapsed().as_millis());
 
     let t = Instant::now();
-    service.load(&files, "parakeet-tdt-0.6b-v2").unwrap();
+    service.load(&files, "parakeet-tdt-0.6b-v2", 128).unwrap();
     println!("  load    (Standard):   {:>6} ms", t.elapsed().as_millis());
 
     // The switch: release the loaded model, then load the other.
@@ -39,7 +39,7 @@ fn time_a_model_switch() {
 
     let t = Instant::now();
     service
-        .load(&small_files, "parakeet-tdt-transducer-110m")
+        .load(&small_files, "parakeet-tdt-transducer-110m", 80)
         .unwrap();
     let switch_ms = t.elapsed().as_millis();
 
@@ -51,6 +51,6 @@ fn time_a_model_switch() {
 
     // And back.
     let t = Instant::now();
-    service.load(&files, "parakeet-tdt-0.6b-v2").unwrap();
+    service.load(&files, "parakeet-tdt-0.6b-v2", 128).unwrap();
     println!("  SWITCH to Standard:   {:>6} ms", t.elapsed().as_millis());
 }

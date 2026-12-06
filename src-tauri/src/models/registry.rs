@@ -30,6 +30,10 @@ pub struct ModelSpec {
     pub repo: &'static str,
     /// Pinned commit. Never a branch name.
     pub revision: &'static str,
+    /// Mel bands the encoder expects. Not shared between models: the 0.6B takes 128,
+    /// the 110M takes 80, and a mismatch makes ONNX Runtime throw mid-decode, which
+    /// aborts the whole process.
+    pub feature_dim: i32,
     pub files: &'static [RemoteFile],
 }
 
@@ -53,6 +57,7 @@ pub const PARAKEET_060B_V2: ModelSpec = ModelSpec {
     summary: "English. Accurate, and fast enough to feel instant on any recent machine.",
     repo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
     revision: "1ab9323565ddb038682214b292f588070a538ce2",
+    feature_dim: 128,
     files: &[
         RemoteFile {
             path: "encoder.int8.onnx",
@@ -83,6 +88,7 @@ pub const PARAKEET_110M: ModelSpec = ModelSpec {
     summary: "English. Smaller and lighter on the processor, a little less accurate.",
     repo: "csukuangfj/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000",
     revision: "e9bea5a06247dc3f55319ff23d34b0328f2f5ddf",
+    feature_dim: 80,
     files: &[
         RemoteFile {
             path: "encoder.onnx",
